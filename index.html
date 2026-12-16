@@ -643,7 +643,7 @@ $$('#ansOpt button').forEach(b => b.addEventListener('click', () => { G.answer =
 $('#settingsBtn').addEventListener('click', () => { $('#sheet').hidden = false; $('#sheetDone').focus(); });
 $('#sheetDone').addEventListener('click', () => { $('#sheet').hidden = true; });
 $('#sheet').addEventListener('click', e => { if(e.target.id === 'sheet') $('#sheet').hidden = true; });
-document.addEventListener('keydown', e => { if(e.key === 'Escape') $('#sheet').hidden = true; });
+
 renderAnsSetting();
 function label(id, icon, text){ $('#'+id).innerHTML = ICON[icon] + `<span>${text}</span>`; }
 label('startBtn','play','놀이 시작'); label('tableBtn','grid','표 보기');
@@ -2133,7 +2133,16 @@ document.addEventListener('touchmove',e=>{
  const roots=['kitchen','adventure','drill','hatch'].map(id=>document.getElementById(id));
  const sheet=document.getElementById('sheet');
  const state=n=>({kungkwangLevel:n});
- history.replaceState(state(0),'');
+ const baseURL=new URL(location.href);
+ if(baseURL.hash.startsWith('#kk/'))baseURL.hash='';
+ function screenURL(n){
+  if(!n)return baseURL.href;
+  const root=roots.find(r=>!r.hidden);
+  const game=root?.dataset.mode||root?.id||'home';
+  const part=document.querySelector('dialog[open]')?'dialog':!sheet.hidden?'settings':root&&!root.querySelector('.parent-control')?'panel':n===1?'menu':'play';
+  return baseURL.href.split('#')[0]+'#kk/'+game+'/'+part+'/'+n;
+ }
+ history.replaceState(state(0),'',baseURL.href);
  history.scrollRestoration='manual';
  let pending=false,applying=false;
  function current(){
@@ -2151,11 +2160,27 @@ document.addEventListener('touchmove',e=>{
   if(dialog) {depth++;back=()=>dialog.requestClose?dialog.requestClose():dialog.close()}
   return {depth,back};
  }
+ // On Android, handle the platform close request before browser navigation.
+ let watcher=null;
+ function watch(){
+  const needed=current().depth>0&&!document.querySelector('dialog[open]');
+  if(!needed){watcher?.destroy();watcher=null;return}
+  if(watcher||!('CloseWatcher' in window))return;
+  try{
+   watcher=new CloseWatcher();
+   watcher.onclose=()=>{
+    watcher=null;
+    if(!pending&&!applying&&!document.querySelector('dialog[open]'))current().back();
+    queueMicrotask(sync);
+   };
+  }catch{watcher=null}
+ }
  function sync(){
+  watch();
   if(pending||applying)return;
   const want=current().depth,level=history.state?.kungkwangLevel||0;
   if(want<level){pending=true;history.go(want-level);return}
-  for(let i=level+1;i<=want;i++)history.pushState(state(i),'');
+  for(let i=level+1;i<=want;i++)history.pushState(state(i),'',screenURL(i));
  }
  window.addEventListener('popstate',event=>{
   if(pending){pending=false;sync();return}
@@ -2166,12 +2191,15 @@ document.addEventListener('touchmove',e=>{
    if(current().depth>=before.depth)break;
   }
   applying=false;
-  if(target!==current().depth)history.replaceState(state(current().depth),'');
+  if(target!==current().depth)history.replaceState(state(current().depth),'',screenURL(current().depth));
+  watch();
  });
  document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||document.querySelector('dialog[open]')||!current().depth)return;
+  if(e.key!=='Escape'||watcher||document.querySelector('dialog[open]')||!current().depth)return;
   e.preventDefault();e.stopImmediatePropagation();current().back();
  },true);
+ window.addEventListener('pageshow',sync);
+ window.addEventListener('pagehide',()=>{watcher?.destroy();watcher=null;pending=false});
  const changes=new MutationObserver(sync);
  changes.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden']});
  sync();
