@@ -1632,7 +1632,21 @@ body.in-hatch{background:linear-gradient(#eee8ff,#fff7ed);min-height:100dvh}
 #hatch .eggs img{width:min(85%,140px)}
 #hatch .grid button:nth-child(4){background:#ffe3ed;color:#863c55}
 #hatch h2{font:21px var(--display);margin:26px 0 0}
-#hatch .album-grid>div{font-size:clamp(14px,4vw,18px)}
+#hatch:has(.friend-book){max-width:1180px;text-align:left}
+#hatch .friend-book{margin-top:18px}
+#hatch .friend-book h1{margin:6px 0;font-size:28px}
+#hatch .friend-book p{color:#69577f;font-weight:500;font-size:16px}
+#hatch .friend-book .eyebrow{font:15px var(--display);margin:0}
+#hatch .friend-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#hatch .friend-list .k-stamp{border-color:#d8cbe9;color:#42345d}
+#hatch .friend-list .locked{background:#e8e2ef;color:#736581;border-color:#cec2dd}
+#hatch .friend-list .portrait{display:flex;align-items:center;justify-content:center;height:58px;font:34px var(--display)}
+#hatch .portrait img{height:55px;width:55px;object-fit:contain}
+#hatch .portrait img+img{width:26px;height:32px;margin:-2px 0 0 -9px;align-self:end}
+#hatch .friend-list small{color:#69577f;font-size:12px;font-weight:500}
+@media(min-width:760px){#hatch:has(.friend-book){padding:14px 28px 30px}#hatch .friend-list{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:420px){#hatch .friend-list{gap:6px}#hatch .friend-list .k-stamp b{font-size:14px}#hatch .friend-list small{font-size:11px}}
+
 #hatch .grid button:nth-child(1){background:#ebffda;color:#43612a}
 #hatch .grid button:nth-child(2){background:#daf6ff;color:#255c7c}
 #hatch .grid button:nth-child(3){background:#f3e6ff}
@@ -1731,11 +1745,11 @@ const btn=(action,title,attr='')=>'<button type="button" data-h="'+action+'" '+a
 const size=Object.keys(friends).length;
 const total=()=>Object.values(counts).filter(Boolean).length;
 function paint(html,album=false){
- root.innerHTML='<nav>'+btn('exit','홈')+'신비한 알 부화장'+(album?btn('menu','돌아가기'):btn('album','친구 도감 '+total()+'/'+size))+'</nav>'+html+
+ root.innerHTML='<nav>'+btn('exit','홈')+'신비한 알 부화장'+(album===true?btn('menu','돌아가기'):album?'':btn('album','친구 도감 '+total()+'/'+size))+'</nav>'+html+
  (storageOK?'':'<p>이 브라우저에서는 기록을 저장하지 못할 수 있어요.</p>');
  gameBar(root,'h',settings);
  if(album){
-  const close=root.querySelector('[data-h=menu]');
+  const close=typeof album==='function'?{click:album}:root.querySelector('[data-h=menu]');
   gameLayer(root,close);
  }else gameLevel(root,!!root.querySelector('.eggs'),menu);
  window.scrollTo(0,0);
@@ -1757,9 +1771,15 @@ function settings(){
 }
 function album(){
  const prev=Array.from(root.children),top=scrollY;
- paint('<h1>나의 친구 도감</h1><p>'+size+'명 중 '+total()+'명을 만났어!</p>'+
- eggs.map(([egg,name,,pool])=>'<h2>'+name+' · '+pool.filter(id=>counts[id]).length+' / '+pool.length+'</h2><div class="grid album-grid">'+pool.map(id=>'<div>'+(counts[id]?img(id)+friends[id][0]+'<small>'+counts[id]+'번 만남</small>':img(egg)+'?<small>아직 알 속에 있어</small>')+'</div>').join('')+'</div>').join(''),true);
- root.querySelector('[data-h=menu]').onclick=e=>{e.stopPropagation();root.replaceChildren(...prev);window.scrollTo(0,top)};
+ const cards=eggs.flatMap(([egg,name,,pool])=>pool.map(id=>{
+  const met=counts[id]>0;
+  const art=met?img(id)+img(egg):'?';
+  return '<div class="k-stamp'+(met?'':' locked')+'"><span class="portrait">'+art+'</span><b>'+friends[id][0]+'</b><small>'+name+(met?' · '+counts[id]+'번':' · 미발견')+'</small></div>';
+ })).join('');
+ paint('<section class="friend-book"><p class="eyebrow">나의 작은 부화장</p><h1>나의 친구 도감</h1><p>만난 친구 '+total()+' / '+size+'<br>네 가지 알 속에 어떤 친구가 숨어 있을까?</p><div class="friend-list">'+cards+'</div></section>',()=>{
+  root.replaceChildren(...prev);
+  window.scrollTo(0,top);
+ });
 }
 function shuffle(a){
  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
