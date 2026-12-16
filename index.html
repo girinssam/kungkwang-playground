@@ -435,6 +435,29 @@ const playgroundStats=(()=>{
  };
 })();
 </script>
+<script>
+// Remember the last displayed equation only within this tab, never the answer.
+const equationOrder=(()=>{
+ const key='kungkwang-last-equation';
+ let last='';
+ try{last=sessionStorage.getItem(key)||''}catch{}
+ const id=(a,b)=>a+'x'+b;
+ function remember(a,b){
+  last=id(a,b);
+  try{sessionStorage.setItem(key,last)}catch{}
+ }
+ function choose(a,values,records=[]){
+  const available=values.filter(b=>id(a,b)!==last);
+  const fresh=available.filter(b=>!records.some(q=>q.a===a&&q.b===b));
+  return fresh.length?fresh:available.length?available:values;
+ }
+ function prepare(list){
+  if(list.length>1&&id(list[0].a??list[0].dan,list[0].b)===last)list.push(list.shift());
+  return list;
+ }
+ return {choose,prepare,remember};
+})();
+</script>
 </head>
 <body>
 <div class="app">
@@ -738,7 +761,7 @@ function drawQ(){
     G.bag = refill();
     if(G.last && G.bag.length>1 && G.bag[0].a===G.last.a && G.bag[0].b===G.last.b) G.bag.push(G.bag.shift());
   }
-  G.last = G.bag.shift(); return G.last;
+  equationOrder.prepare(G.bag); G.last = G.bag.shift(); equationOrder.remember(G.last.a,G.last.b); return G.last;
 }
 function makeChoices(q){
   const ans = q.a*q.b;
@@ -1370,7 +1393,7 @@ lxSplit(root,'.k-eyebrow,.k-title,.k-sub,.k-banner,.k-steps,.k-order,.k-result-s
 function open(){root.hidden=false;document.body.classList.add('in-kitchen');menu();}
 function menu(){state={view:'menu'};paint('<p class="k-eyebrow">LITTLE CHEF’S KITCHEN</p><h1 class="k-title">오늘은 내가 요리사!</h1><p class="k-sub">재료를 준비하고, 비밀 소스를 뿌려 봐.<br>쿵쾅이가 어떤 표정을 지을까?</p><div class="k-banner"><img src="'+KIMG.chef+'" alt="요리사 쿵쾅이"><p>새로운 맛이 궁금해!<small>요리 하나에 재료 준비 세 번.<br>천천히 만들어도 괜찮아.</small></p></div><h2 class="k-section">어떤 요리를 만들까?</h2><div class="k-menu">'+menus.map(m=>'<button data-k="cook" data-id="'+m.id+'"><span class="k-food">'+dish(m)+'</span><b>'+m.name+'</b></button>').join('')+'</div><p class="k-note">발견한 요리 '+saved.album.filter(k=>menus.some(m=>sauces.some(s=>k===m.id+'-'+s.id))).length+' / '+(menus.length*sauces.length)+' · 메뉴와 소스를 바꾸면 새로운 요리가 돼요.</p>');}
 function start(id){playgroundStats('feed','start');state={view:'cook',menu:menus.find(m=>m.id===id),step:0,records:[],lastB:0};question();}
-function question(){state.view='cook';state.a=saved.dans[Math.floor(Math.random()*saved.dans.length)];const bs=shuffle([2,3,4,5,6,7,8,9].filter(b=>b!==state.lastB));state.b=bs[0];state.lastB=state.b;state.answer=state.a*state.b;state.tries=0;state.solved=false;state.recorded=false;const n=state.answer;state.choices=shuffle([...new Set([n,n-state.a,n+state.a,n+1])]);renderQuestion();}
+function question(){state.view='cook';state.a=saved.dans[Math.floor(Math.random()*saved.dans.length)];const bs=shuffle([2,3,4,5,6,7,8,9].filter(b=>b!==state.lastB));state.b=equationOrder.choose(state.a,bs,state.records)[0];equationOrder.remember(state.a,state.b);state.lastB=state.b;state.answer=state.a*state.b;state.tries=0;state.solved=false;state.recorded=false;const n=state.answer;state.choices=shuffle([...new Set([n,n-state.a,n+state.a,n+1])]);renderQuestion();}
 
 function inputMode(){try{return JSON.parse(localStorage.getItem('kungkwang-gugudan-v2')).answer!=='choice';}catch(e){return true;}}
 function renderQuestion(){const m=state.menu,item=m.items[state.step];paint('<p class="k-eyebrow">'+dish(m,'k-ico')+m.name+' · 재료 '+(state.step+1)+' / 3</p><h1 class="k-title">'+item+' 준비하기</h1><div class="k-steps" aria-label="3단계 중 '+(state.step+1)+'단계">'+[0,1,2].map(i=>'<span class="k-step '+(i<=state.step?'done':'')+'"></span>').join('')+'</div><div class="k-order"><p class="k-word-problem">'+m.unit+' '+state.b+'개를 만들려고 합니다. '+m.unit+' 한 개에 '+item+' '+state.a+'개씩 넣습니다. <strong>'+item+((item.charCodeAt(item.length-1)-44032)%28?'은':'는')+' 모두 몇 개일까요?</strong><span class="question-equation">'+state.a+' × '+state.b+' = <span id="k-answer">?</span></span></p></div>'+(inputMode()?'<form id="k-form" class="k-input-row"><input id="k-number" aria-label="필요한 재료 개수" type="text" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" autocomplete="off" required><button class="k-action" type="submit">담기</button></form>':'<div class="k-answers">'+state.choices.map(n=>'<button class="k-answer" data-k="answer" data-n="'+n+'" aria-label="'+n+'개 담기">'+n+'</button>').join('')+'</div>')+'<div class="k-feedback" id="k-feedback" role="status" aria-live="polite">필요한 만큼 바구니에 담아 줘.</div><button id="k-next" class="k-action" data-k="next" hidden>'+(state.step===2?'비밀 소스 고르기 →':'다음 재료 준비하기 →')+'</button>');}
@@ -1413,9 +1436,9 @@ class Adventure{
  makeStop(){this.weather=WEATHER[(this.daily.weather+this.step)%3];this.routeNames=this.shuffle(['🌉 나무다리','🌿 덩굴 오솔길','🕳️ 반짝 동굴','🚡 하늘 리프트','🚣 조각배 나루']);this.routeReward=this.pick(['gem','map']);}
  pack(ids){if(this.phase!=='pack'||ids.length!==2||new Set(ids).size!==2||ids.some(x=>!GEAR[x]))return false;ids.forEach(x=>this.gear[x]=2);this.phase='route';return true;}
  options(){if(this.mode==='board')return [{id:'easy',icon:'🌿',name:'쉬운 길',desc:'곱셈이 쉬워요',gems:1,reward:'gem'},{id:'rich',icon:'🕳️',name:'어려운 길',desc:'곱셈이 조금 어려워요',gems:2,reward:'gems'},{id:'mystery',icon:'🔎',name:'수수께끼 길',desc:'빈칸 숫자를 찾아요',gems:1,reward:'gem'}];const gear=this.weather[3];if(this.mode==='chase')return [{id:'deliver',name:GEAR[gear][1],desc:''}];return [{id:'walk',name:'🚶 천천히 돌아가기',desc:'에너지 1 충전 · 묶음 수를 계산해서 길을 만들어요'},{id:'rescue',name:'📦 흩어진 소포 구하기',desc:'소포 1개 · 빈칸을 채워서 소포를 묶어요'},{id:'gear',name:GEAR[gear][0]+' '+GEAR[gear][1]+' 사용',desc:(this.gear[gear]||0)>0?'장비 1회 사용 · 짧은 계산 + 구름 보호':'이 장비가 없거나 모두 사용했어요',disabled:!(this.gear[gear]>0)}];}
- choose(id){if(this.phase!=='route')return false;const option=this.options().find(x=>x.id===id);if(!option||option.disabled)return false;this.selected=option;if(id==='gear'){this.gear[this.weather[3]]--;this.assisted++;}const a=this.pick(this.dans),b=this.pick(id==='rich'?[6,7,8,9]:id==='gear'?[2,3]:[2,3,4,5,6]);const missing=id==='mystery'||id==='rescue';const answer=missing?b:a*b;let wrong=missing?[b-1,b+1,b+2]:[answer-a,answer+a,answer+1];this.q={a,b,missing,answer,choices:this.shuffle([answer,...wrong]),tries:0,solved:false,story:(this.storyBase+this.step*3)%10};this.phase='question';return true;}
+ choose(id){if(this.phase!=='route')return false;const option=this.options().find(x=>x.id===id);if(!option||option.disabled)return false;this.selected=option;if(id==='gear'){this.gear[this.weather[3]]--;this.assisted++;}const a=this.pick(this.dans),b=this.pick(equationOrder.choose(a,id==='rich'?[6,7,8,9]:id==='gear'?[2,3]:[2,3,4,5,6],this.records));equationOrder.remember(a,b);const missing=id==='mystery'||id==='rescue';const answer=missing?b:a*b;let wrong=missing?[b-1,b+1,b+2]:[answer-a,answer+a,answer+1];this.q={a,b,missing,answer,choices:this.shuffle([answer,...wrong]),tries:0,solved:false,story:(this.storyBase+this.step*3)%10};this.phase='question';return true;}
 
- useTool(){if(this.phase!=='question'||this.q.solved||this.q.toolUsed)return false;if(this.mode==='board'){if(!this.tools.map)return false;this.tools.map--;}else{if(this.energy<1)return false;this.energy--;}const q=this.q;q.toolUsed=true;q.b=Math.max(1,Math.floor(q.b/2));q.missing=false;q.answer=q.a*q.b;q.choices=this.shuffle([q.answer,q.answer+q.a,q.answer+2*q.a,q.answer+1]);return true;}
+ useTool(){if(this.phase!=='question'||this.q.solved||this.q.toolUsed)return false;if(this.mode==='board'){if(!this.tools.map)return false;this.tools.map--;}else{if(this.energy<1)return false;this.energy--;}const q=this.q;q.toolUsed=true;q.b=Math.max(1,Math.floor(q.b/2));equationOrder.remember(q.a,q.b);q.missing=false;q.answer=q.a*q.b;q.choices=this.shuffle([q.answer,q.answer+q.a,q.answer+2*q.a,q.answer+1]);return true;}
  answer(n){if(this.phase!=='question'||this.q.solved||!Number.isInteger(n))return null;if(n!==this.q.answer){this.q.tries++;return false;}this.q.solved=true;this.records.push({a:this.q.a,b:this.q.b,tries:this.q.tries});if(this.mode==='board'){this.gems+=this.selected.reward==='gems'?2:1;}else{this.parcels++;}return true;}
  next(){if(this.phase!=='question'||!this.q.solved)return false;this.passed.push(this.selected.id);this.step++;this.phase=this.step>=this.total?'result':'route';this.makeStop();return true;}
  goal(){return this.mode==='board'?this.gems>=this.daily.boardGoal:this.parcels>=5;}
@@ -1590,9 +1613,9 @@ root.querySelector('[data-d=album]').onclick=()=>{
  document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();
 };
 window.scrollTo(0,0);const h=root.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true});}}
-function setup(){view='setup';paint('<div class="d-intro"><img src="'+base+'" alt="함께 연습하는 쿵쾅이"><div><p class="d-eyebrow">짧게, 자주, 자신 있게!</p><h1>입으로 읽고<br>손으로 기억해 봐.</h1><p>한 판에 한 단씩 9문제.<br>시간제한 없이 천천히 연습해요.</p></div></div><fieldset><legend>몇 단을 외울까?</legend><div class="d-dans">'+[2,3,4,5,6,7,8,9].map(n=>'<button data-d="dan" data-n="'+n+'" aria-pressed="'+(dan===n)+'">'+n+'단</button>').join('')+'</div></fieldset><fieldset><legend>어떤 순서로 할까?</legend><div class="d-toggle"><button data-d="order" data-v="seq" aria-pressed="'+(order==='seq')+'">순서대로<small>×1부터 ×9까지</small></button><button data-d="order" data-v="shuffle" aria-pressed="'+(order==='shuffle')+'">섞어서<small>겹치지 않게 골고루</small></button></div></fieldset><button class="d-main" data-d="start">'+dan+'단 연습 시작</button>');}
-function start(list){try{const setting=JSON.parse(localStorage.getItem('kungkwang-gugudan-v2'));method=setting&&setting.answer==='choice'?'choice':'input';}catch(e){method='input';}prefs();round=new Drill(dan,order,list);playgroundStats('drill','start');saved=false;newQ();}
-function newQ(){if(round.done){result();return;}view='play';feedback='곱셈식을 소리 내어 읽고 답해 봐!';const n=round.q.a*round.q.b;choices=[n,n+round.q.a,n===round.q.a?n+1:n-round.q.a,n+2];choices=[...new Set(choices)];for(let k=1;choices.length<4;k++)if(!choices.includes(n+k))choices.push(n+k);choices.sort(()=>Math.random()-.5);play();}
+function setup(){view='setup';paint('<div class="d-intro"><img src="'+base+'" alt="함께 연습하는 쿵쾅이"><div><p class="d-eyebrow">짧게, 자주, 자신 있게!</p><h1>입으로 읽고<br>손으로 기억해 봐.</h1><p>한 판에 한 단씩 9문제.<br>시간제한 없이 천천히 연습해요.</p></div></div><fieldset><legend>몇 단을 외울까?</legend><div class="d-dans">'+[2,3,4,5,6,7,8,9].map(n=>'<button data-d="dan" data-n="'+n+'" aria-pressed="'+(dan===n)+'">'+n+'단</button>').join('')+'</div></fieldset><fieldset><legend>어떤 순서로 할까?</legend><div class="d-toggle"><button data-d="order" data-v="seq" aria-pressed="'+(order==='seq')+'">순서대로<small>×1~×9 한 번씩</small></button><button data-d="order" data-v="shuffle" aria-pressed="'+(order==='shuffle')+'">섞어서<small>겹치지 않게 골고루</small></button></div></fieldset><button class="d-main" data-d="start">'+dan+'단 연습 시작</button>');}
+function start(list){try{const setting=JSON.parse(localStorage.getItem('kungkwang-gugudan-v2'));method=setting&&setting.answer==='choice'?'choice':'input';}catch(e){method='input';}prefs();round=new Drill(dan,order,list);equationOrder.prepare(round.questions);playgroundStats('drill','start');saved=false;newQ();}
+function newQ(){if(round.done){result();return;}view='play';equationOrder.remember(round.q.a,round.q.b);feedback='곱셈식을 소리 내어 읽고 답해 봐!';const n=round.q.a*round.q.b;choices=[n,n+round.q.a,n===round.q.a?n+1:n-round.q.a,n+2];choices=[...new Set(choices)];for(let k=1;choices.length<4;k++)if(!choices.includes(n+k))choices.push(n+k);choices.sort(()=>Math.random()-.5);play();}
 function play(){const q=round.q;paint('<div class="d-play"><p class="d-eyebrow">'+(order==='seq'?'순서대로':'섞어서')+' · '+(round.index+1)+' / '+round.questions.length+'</p><h1>'+dan+'단, 기억을 켜 봐!</h1><div class="d-dots" aria-label="'+round.index+'문제 완료">'+round.questions.map((_,i)=>'<span class="'+(i<round.index?'done':i===round.index?'current':'')+'">'+(i<round.index?'✓':i+1)+'</span>').join('')+'</div><div class="d-equation" aria-live="polite">'+q.a+' × '+q.b+' = <span>'+ (round.solved?q.a*q.b:'?')+'</span></div>'+(method==='choice'?'<div class="d-choices">'+choices.map(n=>'<button data-d="answer" data-n="'+n+'" '+(round.solved?'disabled':'')+'>'+n+'</button>').join(''):'<form id="d-form"><label for="d-input">정답을 써 주세요</label><div class="d-input-row"><input id="d-input" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" autocomplete="off" required '+(round.solved?'disabled value="'+q.a*q.b+'"':'')+'><button class="d-main" '+(round.solved?'disabled':'')+'>확인</button></div></form>')+'<p class="d-feedback" role="status">'+feedback+'</p></div>');}
 let advT=null;function advance(ms){clearTimeout(advT);advT=setTimeout(()=>{advT=null;if(view==='play'&&round.next())newQ();},ms);}
 function submit(n){if(advT)return;const ok=round.answer(n);if(ok===null)return;if(ok){feedback=round.tries?'다시 생각해서 해냈어!':'맞았어! '+round.q.a+' 곱하기 '+round.q.b+'은 '+n+'!';play();advance(1000);return;}feedback='조금만 더 생각해 보자!';play();if(method==='input'){const i=root.querySelector('#d-input');if(i){i.value='';i.focus();}}}
@@ -1833,11 +1856,12 @@ function start(i){
  playgroundStats('hatch','start');
  const order=shuffle([...dans]);
  const qs=shuffle([1,2,3,4,5,6,7,8,9]).map((b,j)=>({dan:order[j%order.length],b}));
- round={egg:eggs[i],qs:shuffle(qs),step:0,input:mode()==='input'};
+ round={egg:eggs[i],qs:equationOrder.prepare(shuffle(qs)),step:0,input:mode()==='input'};
  question();
 }
 function question(){
  const {egg,step,qs,input}=round,{dan,b}=qs[step],answer=dan*b;
+ equationOrder.remember(dan,b);
  const others=shuffle(qs.filter(q=>q.b!==b)).slice(0,3).map(q=>q.b*dan);
  const cracks=step<3?'':'<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M26 34L40 43L35 49L49 55'+(step>=6?'L61 48L66 55L80 47M49 55L45 68L54 74':'')+'" fill="none" stroke="#623f3d" stroke-width="2.4" stroke-linejoin="round"/></svg>';
  const eq='<div class="sum">'+dan+' × '+b+' = ';
