@@ -1975,6 +1975,31 @@ body.home-world>.app{padding-block:10px}
  #home .gh-title b{font-size:14px}
  #home .gh-logo b{font-size:16px}
 }
+/* phone cards */
+@media (orientation:portrait) and (max-width:600px){
+ body.home-world>.app{padding:8px clamp(10px,3.5vw,18px) max(10px,env(safe-area-inset-bottom))}
+ #home .gh{display:flex;flex-direction:column;min-height:calc(100dvh - 8px - max(10px,env(safe-area-inset-bottom)))}
+ #home .gh-right{display:flex;flex-direction:column;flex:1}
+ #home .gh-right .gh-stages{display:grid;flex:1;grid-auto-rows:1fr;gap:clamp(9px,1.55dvh,15px);margin-top:14px}
+ #home .gh-pick,#home .credit,#home #daily-hub>b{display:none}
+ #home .gh-scene{height:clamp(75px,14dvh,150px)}
+ #home .gh-mon{width:13dvh;bottom:1px;margin-left:-14%}
+ #home #daily-hub{padding:5px 10px;margin-top:9px}
+ #home .daily-stamps{margin:2px 0}
+ #home .daily-stamps span{width:clamp(44px,7.5dvh,64px)}
+ #home .gcard{padding:2px clamp(9px,3vw,16px);gap:clamp(7px,2.8vw,14px);border-radius:21px;--pic:clamp(38px,calc(11dvh - 22px),78px)}
+ #home .gh-title b{font-size:clamp(17px,4.8vw,21px)}
+ #home .gh-go{font-size:clamp(15px,4vw,18px);padding:9px clamp(11px,3.4vw,17px)}
+ #home .gh-foot{margin-top:13px}
+ #home .gh-done{width:46px;height:46px}
+}
+@media (orientation:portrait) and (max-width:600px) and (max-height:620px){
+ #home .gh-scene{height:12dvh}
+ #home .gh-mon{width:11dvh}
+ #home .gcard{--pic:38px}
+ #home .gh-go{padding-block:6px}
+ #home .daily-top{font-size:12px}
+}
 </style>
 <script>
 for(const type of ['gesturestart','gesturechange','gestureend']){
