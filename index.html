@@ -1059,6 +1059,32 @@ show('home');
 </style>
 <script>
 window.LXQ=window.matchMedia('(orientation: landscape) and (min-width: 760px)');
+window.gameBar=function(root,key,openSettings){
+ const nav=root.firstElementChild,attr='data-'+key;
+ const action=name=>'['+attr+'="'+name+'"]';
+ const home=nav.querySelector(action('exit'));
+ if(!home.querySelector('svg')){
+  home.classList.add('nv-btn');
+  home.prepend(homeIcon());
+  home.setAttribute('aria-label','홈으로');
+ }
+ function homeIcon(){
+  const t=document.createElement('template');
+  t.innerHTML='<svg class="nv-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h5v-6h3v6h5V10"/></svg>';
+  return t.content.firstChild;
+ }
+ const album=nav.querySelector(action('album'));
+ if(!album)return;
+ const parent=document.createElement('button');
+ parent.className='nv-btn parent-control';
+ parent.innerHTML='<svg class="nv-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h9m6 0h3M3 17h3m6 0h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg>보호자 설정';
+ album.replaceWith(parent);
+ root.querySelectorAll(action('album')).forEach(b=>b.remove());
+ album.className='nv-btn collection-link';
+ if(!album.querySelector('svg'))album.insertAdjacentHTML('afterbegin','<svg class="nv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/></svg>');
+ root.append(album);
+ parent.onclick=openSettings;
+};
 window.lxSplit=function(root,leftSel){
  root._lxSel=leftSel;
  const old=root.querySelector(':scope > .lx');
@@ -1266,9 +1292,15 @@ let state={view:'menu'},memoryOnly=false;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){memoryOnly=true;}}
 function shuffle(a){return a.map(v=>({v,r:Math.random()})).sort((a,b)=>a.r-b.r).map(x=>x.v);}
 function nav(){return '<div class="k-nav"><button data-k="exit" class="nv-btn" aria-label="홈으로"><svg class="nv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h5v-6h3v6h5V10"/></svg><span>홈</span></button><span class="k-brand">쿵쾅이 식당</span><button data-k="album" class="nv-btn"><svg class="nv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg><span>요리 도감</span></button></div>';}
-function paint(content){root.innerHTML=nav()+content;lxSplit(root,'.k-eyebrow,.k-title,.k-sub,.k-banner,.k-steps,.k-order,.k-result-scene');window.scrollTo(0,0);const title=root.querySelector('h1');if(title){title.tabIndex=-1;title.focus({preventScroll:true});}}
+function paint(content){root.innerHTML=nav()+content;
+if(['settings','album'].includes(state.view))root.querySelector('.k-nav [data-k=album]').remove();
+else gameBar(root,'k',()=>{
+ const prev=state,nodes=Array.from(root.children);settings();
+ root.querySelector('[data-k=save-settings]').onclick=e=>{e.stopPropagation();persist();state=prev;root.replaceChildren(...nodes);lxSplit(root,root._lxSel)};
+});
+lxSplit(root,'.k-eyebrow,.k-title,.k-sub,.k-banner,.k-steps,.k-order,.k-result-scene');window.scrollTo(0,0);const title=root.querySelector('h1');if(title){title.tabIndex=-1;title.focus({preventScroll:true});}}
 function open(){root.hidden=false;document.body.classList.add('in-kitchen');menu();}
-function menu(){state={view:'menu'};paint('<p class="k-eyebrow">LITTLE CHEF’S KITCHEN</p><h1 class="k-title">오늘은 내가 요리사!</h1><p class="k-sub">재료를 준비하고, 비밀 소스를 뿌려 봐.<br>쿵쾅이가 어떤 표정을 지을까?</p><div class="k-banner"><img src="'+KIMG.chef+'" alt="요리사 쿵쾅이"><p>새로운 맛이 궁금해!<small>요리 하나에 재료 준비 세 번.<br>천천히 만들어도 괜찮아.</small></p></div><h2 class="k-section">어떤 요리를 만들까?</h2><div class="k-menu">'+menus.map(m=>'<button data-k="cook" data-id="'+m.id+'"><span class="k-food">'+dish(m)+'</span><span><b>'+m.name+'</b><small>'+m.desc+'</small></span><span class="k-arrow">↗</span></button>').join('')+'</div><button class="k-action secondary" data-k="settings">보호자 · 재료 준비 설정</button><p class="k-note">발견한 요리 '+saved.album.filter(k=>menus.some(m=>sauces.some(s=>k===m.id+'-'+s.id))).length+' / '+(menus.length*sauces.length)+' · 메뉴와 소스를 바꾸면 새로운 요리가 돼요.</p>');}
+function menu(){state={view:'menu'};paint('<p class="k-eyebrow">LITTLE CHEF’S KITCHEN</p><h1 class="k-title">오늘은 내가 요리사!</h1><p class="k-sub">재료를 준비하고, 비밀 소스를 뿌려 봐.<br>쿵쾅이가 어떤 표정을 지을까?</p><div class="k-banner"><img src="'+KIMG.chef+'" alt="요리사 쿵쾅이"><p>새로운 맛이 궁금해!<small>요리 하나에 재료 준비 세 번.<br>천천히 만들어도 괜찮아.</small></p></div><h2 class="k-section">어떤 요리를 만들까?</h2><div class="k-menu">'+menus.map(m=>'<button data-k="cook" data-id="'+m.id+'"><span class="k-food">'+dish(m)+'</span><b>'+m.name+'</b></button>').join('')+'</div><p class="k-note">발견한 요리 '+saved.album.filter(k=>menus.some(m=>sauces.some(s=>k===m.id+'-'+s.id))).length+' / '+(menus.length*sauces.length)+' · 메뉴와 소스를 바꾸면 새로운 요리가 돼요.</p>');}
 function start(id){state={view:'cook',menu:menus.find(m=>m.id===id),step:0,records:[],lastB:0};question();}
 function question(){state.view='cook';state.a=saved.dans[Math.floor(Math.random()*saved.dans.length)];const bs=shuffle([2,3,4,5,6,7,8,9].filter(b=>b!==state.lastB));state.b=bs[0];state.lastB=state.b;state.answer=state.a*state.b;state.tries=0;state.solved=false;state.recorded=false;const n=state.answer;state.choices=shuffle([...new Set([n,n-state.a,n+state.a,n+1])]);renderQuestion();}
 
@@ -1343,9 +1375,15 @@ function save(){try{const latest=JSON.parse(localStorage.getItem(key));if(latest
 function stamp(mode,day){const d=saved.days[day];if(!Array.isArray(d))saved.days[day]=[];if(!saved.days[day].includes(mode))saved.days[day].push(mode);save();homeCard();}
 function homeCard(){homeCard0();const hc=$('#daily-hub');if(hc)hc.innerHTML=iconize(hc.innerHTML);}
 function homeCard0(){let el=$('#daily-hub');if(!el){el=document.createElement('div');el.id='daily-hub';$('#home .hero').after(el);}const day=dateKey(),d=daily(day),done=Array.isArray(saved.days[day])?saved.days[day]:[];el.innerHTML='<div class="daily-top">'+THEMES[d.theme][0]+' 오늘의 여행 · '+day.slice(5).replace('-','/')+'</div><b>'+THEMES[d.theme][1]+'에 놀러 갈까?</b><div class="daily-stamps">'+[['feed','🍳','요리'],['board','🧭','탐험'],['chase','📦','배달'],['hatch','<i class="a-ico egg-stamp" aria-hidden="true"></i>','부화']].map(([id,em,n])=>'<span class="'+(done.includes(id)?'earned':'')+'">'+em+' '+n+(done.includes(id)?' ✓':'')+'</span>').join('')+'</div><small>쉬어도 기록은 그대로! 하고 싶은 놀이만 골라도 좋아.</small>';}
-function shell(body){body=iconize(body);root.innerHTML='<div class="a-nav"><button data-a="exit" class="nv-btn" aria-label="홈으로"><svg class="nv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h5v-6h3v6h5V10"/></svg><span>홈</span></button><b>'+(activeMode==='board'?'쿵쾅이 탐험대':'구름 속 배달부')+'</b><button data-a="album" class="nv-btn"><svg class="nv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M9 6V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V6"/><path d="M9 14h6v3H9z"/></svg><span>여행 가방</span></button></div>'+body;lxSplit(root,'.a-scene,.a-status,.a-track,.a-label,h1,.a-sub,.a-hero,.a-puzzle,#a-hint');window.scrollTo(0,0);const h=root.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true});}}
+function shell(body){body=iconize(body);root.innerHTML='<div class="a-nav"><button data-a="exit" class="nv-btn" aria-label="홈으로"><svg class="nv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h5v-6h3v6h5V10"/></svg><span>홈</span></button><b>'+(activeMode==='board'?'쿵쾅이 탐험대':'구름 속 배달부')+'</b><button data-a="album" class="nv-btn"><svg class="nv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M9 6V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V6"/><path d="M9 14h6v3H9z"/></svg><span>여행 가방</span></button></div>'+body;
+if(['settings','album'].includes(view))root.querySelector('.a-nav [data-a=album]').remove();
+else gameBar(root,'a',()=>{
+ const prev=view,nodes=Array.from(root.children);settings();
+ root.querySelector('[data-a=intro]').onclick=e=>{e.stopPropagation();view=prev;root.replaceChildren(...nodes);lxSplit(root,root._lxSel)};
+});
+lxSplit(root,'.a-scene,.a-status,.a-track,.a-label,h1,.a-sub,.a-hero,.a-puzzle,#a-hint');window.scrollTo(0,0);const h=root.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true});}}
 function open(mode){activeMode=mode;root.hidden=false;root.dataset.mode=mode;document.body.classList.add('in-adventure');intro();}
-function intro(){view='intro';const d=daily(dateKey()),t=THEMES[d.theme],board=activeMode==='board';shell('<p class="a-label">오늘의 목적지 · '+t[1]+'</p><h1>'+(board?'어느 길로 가 볼까?':'오늘도 무사히 배달!')+'</h1><p class="a-sub">'+(board?'갈림길 다섯 번! 길을 골라 곱셈을 풀면 보석을 얻어.<br>보석을 모아 보물 상자까지 가자!':'집 다섯 곳에 소포를 배달해요.<br>날씨가 바뀌면 쿵쾅이가 알맞은 장비를 꺼내요!')+'</p><div class="a-hero a-bg a-bg-'+d.theme+'"><span>'+t[0]+'</span><img src="'+(board?base:AIMG.courier)+'" alt="모험을 떠나는 쿵쾅이"><span>'+(board?'🧭':'📦')+'</span></div><div class="a-mission"><b>오늘의 작은 도전</b><p>'+(board?'보석 '+d.boardGoal+'개 모으기':'집 5곳에 소포 배달하기')+'</p><small>도전 달성과 관계없이 도착하면 여행 도장을 받아요.</small></div><button class="a-primary" data-a="start">'+(board?'탐험 떠나기':'배달 출발!')+'</button><button class="a-secondary" data-a="settings">보호자 · 연습할 단 고르기</button><p class="a-note">하루마다 목적지와 도전이 바뀌어요. 같은 날 다시 놀면 길과 계산 조합도 달라져요.</p>');}
+function intro(){view='intro';const d=daily(dateKey()),t=THEMES[d.theme],board=activeMode==='board';shell('<p class="a-label">오늘의 목적지 · '+t[1]+'</p><h1>'+(board?'어느 길로 가 볼까?':'오늘도 무사히 배달!')+'</h1><p class="a-sub">'+(board?'갈림길 다섯 번! 길을 골라 곱셈을 풀면 보석을 얻어.<br>보석을 모아 보물 상자까지 가자!':'집 다섯 곳에 소포를 배달해요.<br>날씨가 바뀌면 쿵쾅이가 알맞은 장비를 꺼내요!')+'</p><div class="a-hero a-bg a-bg-'+d.theme+'"><span>'+t[0]+'</span><img src="'+(board?base:AIMG.courier)+'" alt="모험을 떠나는 쿵쾅이"><span>'+(board?'🧭':'📦')+'</span></div><div class="a-mission"><b>오늘의 작은 도전</b><p>'+(board?'보석 '+d.boardGoal+'개 모으기':'집 5곳에 소포 배달하기')+'</p><small>도전 달성과 관계없이 도착하면 여행 도장을 받아요.</small></div><button class="a-primary" data-a="start">'+(board?'탐험 떠나기':'배달 출발!')+'</button><p class="a-note">하루마다 목적지와 도전이 바뀌어요. 같은 날 다시 놀면 길과 계산 조합도 달라져요.</p>');}
 function start(){cancelTravel();saved.runs++;save();game=new Adventure(activeMode,dateKey(),saved.runs,saved.dans.slice());packed=[];feedback='';failedChoices=[];render();}
 function render(){if(game.mode==='chase'&&game.phase==='route')game.choose('deliver');view=game.phase;if(view==='pack')pack();else if(view==='route')route();else if(view==='question')question();else finish();}
 function pack(){shell('<p class="a-label">출발 전 준비</p><h1>가방에 두 가지만!</h1><p class="a-sub">오늘 처음 만날 날씨는 '+game.weather[0]+' '+game.weather[1]+'.<br>각 장비는 두 번씩 쓸 수 있어.</p><div class="a-options">'+Object.entries(GEAR).map(([id,[em,name]])=>'<button data-a="pack" data-id="'+id+'" aria-pressed="'+packed.includes(id)+'"><span>'+em+'</span><b>'+name+'</b><small>'+({umbrella:'소나기에도 보송보송',cape:'거센 바람을 타고 슝',boots:'물웅덩이를 폴짝'})[id]+'</small></button>').join('')+'</div><p id="a-pack-note" role="status">'+packed.length+' / 2 선택</p><button class="a-primary" data-a="depart" '+(packed.length!==2?'disabled':'')+'>배달 출발!</button>');}
@@ -1468,7 +1506,17 @@ document.querySelector('#home .gh-stages .gcard:not(.is-done)')?.classList.add('
 let dan=2,order='seq',method='input',round=null,feedback='',choices=[],view='setup',saved=false;
 try{const p=JSON.parse(localStorage.getItem('kungkwang-drill-v1'));if(p){if(Number.isInteger(p.dan)&&p.dan>=2&&p.dan<=9)dan=p.dan;if(p.order==='shuffle')order=p.order;}}catch(e){}
 function prefs(){try{localStorage.setItem('kungkwang-drill-v1',JSON.stringify({dan,order}));}catch(e){}}
-function paint(body){root.innerHTML='<nav class="d-nav"><button data-d="exit" class="nv-btn" aria-label="홈으로"><svg class="nv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h5v-6h3v6h5V10"/></svg><span>홈</span></button><b>구구단 기억 놀이터</b><button data-d="setup">단 고르기</button></nav>'+body;window.scrollTo(0,0);const h=root.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true});}}
+function paint(body){root.innerHTML='<nav class="d-nav"><button data-d="exit" class="nv-btn" aria-label="홈으로"><svg class="nv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h5v-6h3v6h5V10"/></svg><span>홈</span></button><b>구구단 기억 놀이터</b><button data-d="album">연습 도감</button></nav>'+body;
+if(view==='play')root.insertAdjacentHTML('beforeend','<button class="d-soft" data-d="setup">단 고르기</button>');
+gameBar(root,'d',()=>document.getElementById('settingsBtn').click());
+root.querySelector('[data-d=album]').onclick=()=>{
+ let days={};try{days=JSON.parse(localStorage.getItem('kungkwang-adventure-v1'))?.days||{}}catch{}
+ const log=Object.keys(days).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Array.isArray(days[d])&&days[d].includes('drill')).sort().reverse();
+ const dialog=document.createElement('dialog');dialog.id='drill-log';dialog.setAttribute('aria-label','나의 연습 도감');
+ dialog.innerHTML='<h2>나의 연습 도감</h2><p>구구단을 연습한 날 · '+log.length+'일</p>'+(log.length?log.map(d=>'<p>✓ '+d+'</p>').join(''):'<p>한 판을 마치면 오늘 날짜가 기록돼!</p>')+'<form method="dialog"><button class="d-main">돌아가기</button></form>';
+ document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();
+};
+window.scrollTo(0,0);const h=root.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true});}}
 function setup(){view='setup';paint('<div class="d-intro"><img src="'+base+'" alt="함께 연습하는 쿵쾅이"><div><p class="d-eyebrow">짧게, 자주, 자신 있게!</p><h1>입으로 읽고<br>손으로 기억해 봐.</h1><p>한 판에 한 단씩 9문제.<br>시간제한 없이 천천히 연습해요.</p></div></div><fieldset><legend>몇 단을 외울까?</legend><div class="d-dans">'+[2,3,4,5,6,7,8,9].map(n=>'<button data-d="dan" data-n="'+n+'" aria-pressed="'+(dan===n)+'">'+n+'단</button>').join('')+'</div></fieldset><fieldset><legend>어떤 순서로 할까?</legend><div class="d-toggle"><button data-d="order" data-v="seq" aria-pressed="'+(order==='seq')+'">순서대로<small>×1부터 ×9까지</small></button><button data-d="order" data-v="shuffle" aria-pressed="'+(order==='shuffle')+'">섞어서<small>겹치지 않게 골고루</small></button></div></fieldset><button class="d-main" data-d="start">'+dan+'단 연습 시작</button>');}
 function start(list){try{const setting=JSON.parse(localStorage.getItem('kungkwang-gugudan-v2'));method=setting&&setting.answer==='choice'?'choice':'input';}catch(e){method='input';}prefs();round=new Drill(dan,order,list);saved=false;newQ();}
 function newQ(){if(round.done){result();return;}view='play';feedback='곱셈식을 소리 내어 읽고 답해 봐!';const n=round.q.a*round.q.b;choices=[n,n+round.q.a,n===round.q.a?n+1:n-round.q.a,n+2];choices=[...new Set(choices)];for(let k=1;choices.length<4;k++)if(!choices.includes(n+k))choices.push(n+k);choices.sort(()=>Math.random()-.5);play();}
@@ -1653,22 +1701,25 @@ const btn=(action,title,attr='')=>'<button type="button" data-h="'+action+'" '+a
 const size=Object.keys(friends).length;
 const total=()=>Object.values(counts).filter(Boolean).length;
 function paint(html,album=false){
- root.innerHTML='<nav>'+btn('exit','홈')+'신비한 알 부화장'+(album?btn('menu','돌아가기'):btn('album','도감 '+total()+'/'+size))+'</nav>'+html+
+ root.innerHTML='<nav>'+btn('exit','홈')+'신비한 알 부화장'+(album?btn('menu','돌아가기'):btn('album','친구 도감 '+total()+'/'+size))+'</nav>'+html+
  (storageOK?'':'<p>이 브라우저에서는 기록을 저장하지 못할 수 있어요.</p>');
+ gameBar(root,'h',settings);
  window.scrollTo(0,0);
 }
 function menu(){
  round=null;
  paint('<h1>어떤 알을 깨울까?</h1><p>구구단 9문제를 풀면 아기 친구가 태어나!</p>'+
  '<div class="grid eggs">'+eggs.map(([id,name,,pool],i)=>btn('egg',img(id)+name+'<small>만난 친구 '+pool.filter(x=>counts[x]).length+' / '+pool.length+'</small>','data-n="'+i+'"')).join('')+
- '</div><p>알을 눌러 시작해 봐!</p>'+btn('settings','보호자 · 부화장 설정'));
+ '</div><p>알을 눌러 시작해 봐!</p>');
 }
 function settings(){
+ const prev=Array.from(root.children);
  paint('<h1>보호자 설정</h1><p>부화장에서 연습할 단과 답변 방식을 골라 주세요.</p><div class="panel"><b>포함할 단 · 여러 개 선택</b><div class="row">'+
  tables.map(n=>btn('dan',n+'단','data-n="'+n+'" aria-pressed="'+dans.includes(n)+'"')).join('')+
  '</div><div role="status" id="h-warning"></div><b>답변 방식</b><div class="methods">'+
  btn('choice','객관식','aria-pressed="'+(mode()==='choice')+'"')+btn('input','숫자 입력','aria-pressed="'+(mode()==='input')+'"')+
- '</div></div>'+btn('menu','설정 완료','class="primary"'));
+ '</div></div>'+btn('menu','설정 완료','class="primary"'),true);
+ root.querySelectorAll('[data-h=menu]').forEach(el=>el.onclick=e=>{e.stopPropagation();root.replaceChildren(...prev)});
 }
 function album(){
  paint('<h1>나의 친구 도감</h1><p>'+size+'명 중 '+total()+'명을 만났어!</p>'+
@@ -1710,7 +1761,7 @@ function answer(n){
  counts[id]++;
  save();stamp();
  round=null;
- paint('<h1>'+friends[id][0]+', 안녕!</h1><p>'+name+'에서 '+(counts[id]===1?'새 친구가 태어났어!':'친구가 다시 찾아왔어!')+'</p><div class="stage" style="--sky:'+color+'"><div class="shell born">'+img(id)+'</div><p>'+friends[id][1]+'</p></div><p>'+dans.join('·')+'단 9문제 성공 · 도감 '+total()+' / '+size+'</p>'+btn('menu','다른 알 깨우기','class="primary"')+btn('album','친구 도감 보기'));
+ paint('<h1>'+friends[id][0]+', 안녕!</h1><p>'+name+'에서 '+(counts[id]===1?'새 친구가 태어났어!':'친구가 다시 찾아왔어!')+'</p><div class="stage" style="--sky:'+color+'"><div class="shell born">'+img(id)+'</div><p>'+friends[id][1]+'</p></div><p>'+dans.join('·')+'단 9문제 성공 · 도감 '+total()+' / '+size+'</p>'+btn('menu','다른 알 깨우기','class="primary"'));
 }
 card.addEventListener('click',()=>{document.body.classList.add('in-hatch');root.hidden=false;menu()});
 root.addEventListener('submit',e=>{e.preventDefault();if(round)answer(Number(e.target.querySelector('input').value))});
@@ -1743,5 +1794,28 @@ root.addEventListener('click',e=>{
 </script>
 
 <!-- /hatch-game -->
+<style>
+#kitchen .k-menu{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
+#kitchen .k-menu button{flex-direction:column;justify-content:center;text-align:center;gap:8px;padding:12px 4px;min-width:0}
+#kitchen .k-menu .k-food{width:100%;height:clamp(82px,22vw,112px)}
+#kitchen .k-menu b{font-size:clamp(16px,4.6vw,20px);word-break:keep-all}
+#kitchen .k-menu{container-type:inline-size;}
+@media(min-width:380px){#kitchen .k-menu{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container(max-width:420px){#kitchen .k-menu b{font-size:clamp(14px,4.3cqw,18px)}#kitchen .k-menu .k-food{height:21cqw}}
+
+:is(#kitchen,#adventure,#drill,#hatch) .collection-link{display:flex!important;width:100%;border-radius:18px;border:2px solid var(--rim,#dad0ef);box-shadow:0 4px var(--rim,#dad0ef);background:white;color:inherit;min-height:56px;font:20px var(--display);margin:20px 0 10px;padding:12px;gap:9px}
+#kitchen{--rim:#eadaca}#adventure{--rim:var(--a-fill)}#drill{--rim:#c9e7e4}
+:is(#kitchen,#adventure,#drill,#hatch) .parent-control{font:15px var(--display);white-space:nowrap;gap:5px;padding:10px}
+@media(max-width:440px){
+ :is(#kitchen,#adventure,#drill,#hatch) .parent-control{font-size:13px;padding:7px}
+ :is(#kitchen,#adventure,#drill,#hatch) .nv-ico{width:16px;height:16px}
+ :is(#kitchen,#adventure,#drill,#hatch) .nv-btn{gap:3px}
+ :is(#kitchen,#adventure,#drill,#hatch) [aria-label="홈으로"]{padding:7px;font-size:14px;white-space:nowrap}
+ #drill .d-nav b,#adventure .a-nav b,#kitchen .k-brand,#hatch nav{font-size:clamp(14px,4.4vw,18px);text-align:center;gap:4px}
+}
+#drill-log{width:min(92%,440px);border:none;border-radius:24px;color:#205457;text-align:center;padding:20px;margin:auto}
+#drill-log::backdrop{background:#1236}
+#drill-log p{margin:12px 0}#drill-log button{width:100%;padding:14px;border-radius:14px;background:#147983;color:white;font:18px var(--display)}
+</style>
 </body>
 </html>
