@@ -1061,13 +1061,14 @@ show('home');
 <script>
 window.LXQ=window.matchMedia('(orientation: landscape) and (min-width: 760px)');
 // Each game keeps one history entry for its menu and one for the round.
+const previousButtonLabel='<svg class="nv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>이전';
 window.gameLevel=function(root,isMenu,leaveRound){
  const nav=root.firstElementChild;
  nav._gameLevel=isMenu?1:2;
  if(isMenu)return;
  const button=nav.querySelector('[aria-label="홈으로"]');
  button.setAttribute('aria-label','이전 화면');
- button.innerHTML='<svg class="nv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>이전';
+ button.innerHTML=previousButtonLabel;
  button.onclick=e=>{e.stopPropagation();leaveRound()};
 };
 window.gameLayer=function(root,close){
@@ -1075,7 +1076,7 @@ window.gameLayer=function(root,close){
  nav._gameLevel=(root._baseLevel||1)+1;
  const back=nav.querySelector('button');
  back.classList.add('nv-btn');
- back.innerHTML='← 이전';
+ back.innerHTML=previousButtonLabel;
  back.setAttribute('aria-label','이전 화면');
  back.onclick=e=>{e.stopPropagation();close.click()};
 };
@@ -2225,5 +2226,27 @@ document.addEventListener('touchmove',e=>{
  sync();
 })();
 </script>
+<style id="shared-game-header">
+@media(max-width:440px){#kitchen,#adventure,#drill,#hatch{padding-inline:16px}}
+#kitchen{--nav-ink:#633f24;--nav-line:#e4d3bd}
+#adventure{--nav-ink:#273a2c;--nav-line:#d8dfd2}
+#adventure[data-mode="chase"]{--nav-ink:#49387e;--nav-line:#d9d3ed}
+#drill{--nav-ink:#205457;--nav-line:#c9ddda}
+#hatch{--nav-ink:#50366e;--nav-line:#dbceec}
+:is(#kitchen,#adventure,#drill,#hatch) :is(.k-nav,.a-nav,.d-nav,nav) button.nv-btn{
+ height:44px;min-height:44px;flex:none;gap:5px;padding:0 12px;white-space:nowrap;
+ border:1px solid var(--nav-line);border-radius:14px;background:#fff;color:var(--nav-ink);
+ box-shadow:none;font:15px/1 var(--display);letter-spacing:0
+}
+:is(#kitchen,#adventure,#drill,#hatch) :is(.k-nav,.a-nav,.d-nav,nav) button.nv-btn:active{transform:translateY(1px);background:var(--nav-line);box-shadow:none}
+:is(#kitchen,#adventure,#drill,#hatch) :is(.k-nav,.a-nav,.d-nav,nav) .nv-ico{width:19px;height:19px;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:440px){
+ :is(#kitchen,#adventure,#drill,#hatch) :is(.k-nav,.a-nav,.d-nav,nav) button.nv-btn{font-size:14px;padding:0 8px;gap:4px}
+ :is(#kitchen,#adventure,#drill,#hatch) :is(.k-nav,.a-nav,.d-nav,nav) .nv-ico{width:17px;height:17px}
+}
+@media(max-width:355px){
+ :is(#kitchen,#adventure,#drill,#hatch) :is(.k-nav,.a-nav,.d-nav,nav) button.nv-btn{font-size:13px;padding:0 6px;gap:3px}
+}
+</style>
 </body>
 </html>
