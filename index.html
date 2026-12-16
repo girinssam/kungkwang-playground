@@ -1803,8 +1803,13 @@ root.addEventListener('click',e=>{
 @media(min-width:380px){#kitchen .k-menu{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @container(max-width:420px){#kitchen .k-menu b{font-size:clamp(14px,4.3cqw,18px)}#kitchen .k-menu .k-food{height:21cqw}}
 
-:is(#kitchen,#adventure,#drill,#hatch) .collection-link{display:flex!important;width:100%;border-radius:18px;border:2px solid var(--rim,#dad0ef);box-shadow:0 4px var(--rim,#dad0ef);background:white;color:inherit;min-height:56px;font:20px var(--display);margin:20px 0 10px;padding:12px;gap:9px}
-#kitchen{--rim:#eadaca}#adventure{--rim:var(--a-fill)}#drill{--rim:#c9e7e4}
+:is(#kitchen,#adventure,#drill,#hatch) .collection-link{display:flex!important;width:100%;border-radius:18px;border:2px solid var(--rim,#dad0ef);box-shadow:0 4px var(--rim,#dad0ef);background:var(--album-bg);color:var(--album-text);min-height:56px;font:20px var(--display);margin:20px 0 10px;padding:12px;gap:9px}
+#kitchen{--album-bg:#ffdab8;--album-text:#803609;--rim:#ec9a55}
+#adventure{--album-bg:#ffe59a;--album-text:#684200;--rim:#e4b032}
+#adventure[data-mode="chase"]{--album-bg:#dcd7ff;--album-text:#42348e;--rim:#a092f1}
+#drill{--album-bg:#bcecef;--album-text:#075860;--rim:#57b6be}
+#hatch{--album-bg:#e8d5ff;--album-text:#572b86;--rim:#b58be4}
+:is(#kitchen,#adventure,#drill,#hatch) .collection-link:active{transform:translateY(3px);box-shadow:0 1px var(--rim)}
 :is(#kitchen,#adventure,#drill,#hatch) .parent-control{font:15px var(--display);white-space:nowrap;gap:5px;padding:10px}
 @media(max-width:440px){
  :is(#kitchen,#adventure,#drill,#hatch) .parent-control{font-size:13px;padding:7px}
